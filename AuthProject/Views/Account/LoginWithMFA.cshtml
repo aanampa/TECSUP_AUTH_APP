@@ -1,0 +1,65 @@
+﻿@model GoogleAuthViewModel
+@{
+    ViewData["Title"] = "Verificación MFA";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h3 class="text-center text-white">
+                    <i class="fas fa-shield-alt"></i> Verificación en Dos Pasos
+                </h3>
+            </div>
+            <div class="card-body">
+                <p class="text-center">
+                    Por favor, ingresa el código de 6 dígitos de tu aplicación Google Authenticator
+                </p>
+
+                <form asp-action="LoginWithMFA" method="post">
+                    <input type="hidden" asp-for="Email" />
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Code" class="form-label">Código de 6 dígitos</label>
+                        <input asp-for="Code" class="form-control code-input"
+                               maxlength="6" placeholder="000000" />
+                        <span asp-validation-for="Code" class="text-danger"></span>
+                        <small class="text-muted">El código cambia cada 30 segundos</small>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-check"></i> Verificar y Continuar
+                        </button>
+                        <a asp-action="Login" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancelar
+                        </a>
+                    </div>
+                </form>
+
+                <div class="mt-4 alert alert-info">
+                    <h6><i class="fas fa-question-circle"></i> ¿Problemas con el código?</h6>
+                    <ul class="mb-0">
+                        <li>Asegúrate de que la hora de tu dispositivo sea correcta</li>
+                        <li>Verifica que estés usando la cuenta correcta en Google Authenticator</li>
+                        <li>Si el problema persiste, contacta al administrador</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-focus en el campo de código
+        document.getElementById('Code')?.focus();
+
+        // Auto-submit cuando el código tiene 6 dígitos
+        document.getElementById('Code')?.addEventListener('input', function (e) {
+            if (this.value.length === 6) {
+                this.form.submit();
+            }
+        });
+    </script>
+}

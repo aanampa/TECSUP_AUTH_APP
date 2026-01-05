@@ -1,0 +1,81 @@
+﻿@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3>Dashboard Principal</h3>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-success">
+                        <h4 class="alert-heading">
+                            <i class="fas fa-check-circle"></i> ¡Bienvenido, @User.Identity?.Name!
+                        </h4>
+                        <p>Has iniciado sesión exitosamente en el sistema de autenticación.</p>
+                        <hr>
+                        <p class="mb-0">Usa el menú superior para navegar por las diferentes secciones.</p>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-4">
+                            <div class="card text-center h-100">
+                                <div class="card-body">
+                                    <i class="fas fa-user fa-3x text-primary mb-3"></i>
+                                    <h5>Mis Datos</h5>
+                                    <p>Consulta y gestiona tu información personal</p>
+                                    <a asp-controller="Home" asp-action="MisDatos" class="btn btn-outline-primary">
+                                        <i class="fas fa-user-circle"></i> Ver mis datos
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="card text-center h-100">
+                                <div class="card-body">
+                                    <i class="fas fa-shield-alt fa-3x text-warning mb-3"></i>
+                                    <h5>Seguridad</h5>
+                                    <p>Configura autenticación en dos pasos y opciones de seguridad</p>
+                                    <a asp-controller="Account" asp-action="SetupGoogleAuth" class="btn btn-outline-warning">
+                                        <i class="fas fa-cog"></i> Configurar Seguridad
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="card text-center h-100">
+                                <div class="card-body">
+                                    @if (User.HasClaim("AuthMethod", "Google"))
+                                    {
+                                        <i class="fab fa-google fa-3x text-danger mb-3"></i>
+                                        <h5>Autenticado con Google</h5>
+                                        <p>Tu cuenta está vinculada con Google</p>
+                                        <div class="badge bg-success">
+                                            <i class="fas fa-check"></i> Vinculado
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <i class="fab fa-google fa-3x text-secondary mb-3"></i>
+                                        <h5>Vincular Google</h5>
+                                        <p>Vincula tu cuenta para iniciar sesión más rápido</p>
+                                        <form asp-controller="GoogleAuth" asp-action="LinkGoogleAccount" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                <i class="fab fa-google"></i> Vincular Google
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

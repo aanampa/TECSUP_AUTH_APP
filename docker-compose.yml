@@ -1,0 +1,67 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: authproject-sqlserver
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Password123
+      - MSSQL_PID=Developer
+    ports:
+      - "14330:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+      - ./db:/docker-entrypoint-initdb.d
+    networks:
+      - authproject-network
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P YourStrong@Password123 -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: authproject-db-init
+    volumes:
+      - ./db:/scripts
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Password123
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    networks:
+      - authproject-network
+    entrypoint: /bin/bash
+    command: -c "sleep 10 && /opt/mssql-tools18/bin/sqlcmd -S sqlserver -U sa -P YourStrong@Password123 -C -i /scripts/init-db.sql && echo 'Database initialized successfully' && exit 0"
+
+  webapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: authproject-webapp
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=auth_db;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True;MultipleActiveResultSets=true
+      - Authentication__Google__ClientId=YOUR_GOOGLE_CLIENT_ID_HERE
+      - Authentication__Google__ClientSecret=YOUR_GOOGLE_CLIENT_SECRET_HERE
+    ports:
+      - "5000:8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+    networks:
+      - authproject-network
+    volumes:
+      - ./AuthProject/Logs:/app/Logs
+
+networks:
+  authproject-network:
+    driver: bridge
+
+volumes:
+  sqlserver_data:

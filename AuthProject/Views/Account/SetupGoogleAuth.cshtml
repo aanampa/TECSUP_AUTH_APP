@@ -1,0 +1,183 @@
+﻿@model GoogleAuthViewModel
+@{
+    ViewData["Title"] = "Configurar Google Authenticator";
+
+    var isConfigured = ViewData["IsConfigured"] as bool? ?? false;
+    var currentCode = ViewData["CurrentCode"] as string;
+    var remainingSeconds = ViewData["RemainingSeconds"] as int? ?? 30;
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h3 class="text-center">
+                    <i class="fas fa-shield-alt"></i> Configurar Google Authenticator
+                </h3>
+            </div>
+            <div class="card-body">
+
+                @if (isConfigured)
+                {
+                    <div class="alert alert-success">
+                        <h5><i class="fas fa-check-circle"></i> Google Authenticator ya está configurado</h5>
+                        <p>Tu autenticación en dos pasos está activa y funcionando.</p>
+                    </div>
+
+                    <div class="text-center mb-4">
+                        <div class="display-4 text-monospace text-primary">@currentCode</div>
+                        <small class="text-muted">Código actual (cambia en <span id="countdown">@remainingSeconds</span> segundos)</small>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-info-circle"></i> ¿Cómo usar?</h6>
+                        <ul>
+                            <li>Al iniciar sesión, selecciona "Usar Google Authenticator"</li>
+                            <li>Ingresa el código que aparece en la aplicación</li>
+                            <li>Los códigos cambian cada 30 segundos por seguridad</li>
+                        </ul>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-primary">
+                            <i class="fas fa-arrow-left"></i> Volver al Dashboard
+                        </a>
+                    </div>
+                }
+                else if (Model.SetupRequired)
+                {
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h5>Paso 1: Escanear código QR</h5>
+                            <p>Abre la aplicación Google Authenticator en tu móvil y escanea este código QR:</p>
+
+                            <div class="text-center mb-3">
+                                @if (!string.IsNullOrEmpty(Model.QrCodeUrl))
+                                {
+                                    <img src="@Model.QrCodeUrl" alt="Código QR" class="img-fluid" style="max-width: 250px;" />
+                                }
+                            </div>
+
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-key"></i> Clave secreta (opcional):</h6>
+                                <div class="input-group mb-2">
+                                    <input type="text" class="form-control" id="secretKey"
+                                           value="@Model.GoogleAuthKey" readonly>
+                                    <button class="btn btn-outline-secondary" type="button"
+                                            onclick="copySecretKey()">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                                <small class="text-muted">Puedes introducir esta clave manualmente si no puedes escanear el QR.</small>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <h5>Paso 2: Verificar código</h5>
+                            <p>Ingresa el código de 6 dígitos que muestra Google Authenticator:</p>
+
+                            <form asp-action="VerifyGoogleAuthSetup" method="post">
+                                <input type="hidden" asp-for="Email" />
+                                <input type="hidden" asp-for="GoogleAuthKey" />
+
+                                <div class="form-group mb-3">
+                                    <label asp-for="Code" class="form-label">Código de verificación</label>
+                                    <div class="input-group">
+                                        <input asp-for="Code" class="form-control code-input"
+                                               maxlength="6" placeholder="000000" />
+                                        <span class="input-group-text">
+                                            <i class="fas fa-key"></i>
+                                        </span>
+                                    </div>
+                                    <span asp-validation-for="Code" class="text-danger"></span>
+                                    <small class="text-muted">El código cambia cada 30 segundos</small>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-check"></i> Verificar y Activar
+                                    </button>
+                                    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">
+                                        <i class="fas fa-times"></i> Cancelar
+                                    </a>
+                                </div>
+                            </form>
+
+                            <div class="mt-4">
+                                <h6><i class="fas fa-mobile-alt"></i> ¿No tienes Google Authenticator?</h6>
+                                <p>Descarga la aplicación:</p>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+                                           target="_blank" class="btn btn-outline-dark btn-sm w-100 mb-2">
+                                            <i class="fab fa-android"></i> Android
+                                        </a>
+                                    </div>
+                                    <div class="col-6">
+                                        <a href="https://apps.apple.com/app/google-authenticator/id388497605"
+                                           target="_blank" class="btn btn-outline-dark btn-sm w-100 mb-2">
+                                            <i class="fab fa-apple"></i> iOS
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center">
+                        <p>Accediendo a la configuración de Google Authenticator...</p>
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copySecretKey() {
+            var copyText = document.getElementById("secretKey");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(copyText.value);
+
+            var button = event.target.closest('button');
+            var originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-check"></i>';
+            button.classList.add('btn-success');
+
+            setTimeout(function() {
+                button.innerHTML = originalHtml;
+                button.classList.remove('btn-success');
+            }, 2000);
+        }
+
+        // Auto-submit cuando el código tiene 6 dígitos
+        document.getElementById('Code')?.addEventListener('input', function(e) {
+            if (this.value.length === 6) {
+                this.form.submit();
+            }
+        });
+
+        @if (isConfigured)
+        {
+            // Actualizar contador - CORREGIDO SIN <text>
+            <script>
+                function updateCountdown() {
+                    var countdownElement = document.getElementById('countdown');
+                    if (countdownElement) {
+                        var seconds = parseInt(countdownElement.textContent) - 1;
+                        if (seconds < 0) seconds = 30;
+                        countdownElement.textContent = seconds;
+                    }
+                }
+                setInterval(updateCountdown, 1000);
+            </script>
+        }
+    </script>
+}
